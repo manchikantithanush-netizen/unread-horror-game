@@ -1,0 +1,927 @@
+================================================================================
+UNREAD — "MESSAGES FROM THE VOID"
+Full Story Script (transcribed from lib/data/*.dart)
+================================================================================
+
+GAME OVERVIEW
+-------------
+A text-message horror/mystery. The player is ETHAN, texting his crush SALLY
+(and occasionally his MOM and his friend MARK) through a fake phone interface.
+There is also an in-game web BROWSER with articles the player can read to piece
+together a hidden mystery about an abandoned amusement park ("Ravencrest").
+
+PLAYER CHARACTER : Ethan  (you send the messages / pick choices)
+MAIN CONTACT     : Sally  (pink/purple avatar, "online")  — Ethan's crush
+OTHER CONTACTS   : Mom (grey), Mark "Mark the best hb" (blue), Pizza Palace (red)
+
+TIMELINE / CHAPTERS
+  Prologue  — Oct 31, 2023, 9:00 PM   (no chapter card)
+  Chapter 1 — "after 10"              — triggers at 10:10 PM Oct 31
+  Chapter 2 — "good morning"          — Nov 1, 9:00 AM
+  Chapter 3 — "did you hear about the park" — Nov 1, 5:00 PM
+
+NOTATION
+  > = a player (Ethan) choice button. The label is what Ethan "says."
+  Sally:/Mom:/Mark: = incoming messages from that contact (sequential bubbles).
+  [Continue] = a single auto-advance button (no real branch).
+  [→ node_id] = which node a choice leads to (the internal id, kept so we can
+                map branches while enhancing the game).
+  Lines that merge back to the same node are noted with "(both → ...)".
+
+================================================================================
+FRAMING / NON-CHAT TEXT
+================================================================================
+
+OPENING CINEMATIC (cinematic_intro_screen.dart)
+  Step 1:  "AN INDIE EXPERIENCE"
+  Step 2:  "BY THANUSH"   (red underline animates in)
+  Step 3:  white flash → game.
+
+START SCREEN (start_screen.dart)
+  Title:     UNREAD
+  Subtitle:  MESSAGES FROM THE VOID
+  Buttons:   OPEN PHONE   |   EXIT
+  Footer:    v1.0.0 // Ethan_Session
+
+STARTUP WARNING (startup_warning_screen.dart, auto-dismiss 5s)
+  "SYSTEM MESSAGE"
+  "This narrative experience features an automated save system.
+   Do not turn off your device when you see this signal:"
+  [auto-save glyph shown]
+
+SEED MESSAGE (already in Sally's thread at game start)
+  Ethan (10:42 PM): "Hey Sally, are you free tonight?"
+
+OTHER PRE-LOADED THREADS (flavor, not part of main branch)
+  Mom:
+    Mom (8:30 PM): "Don't forget to lock the door."
+    Ethan (8:31 PM): "I won't, love you."
+  Mark (Mark the best hb):
+    Ethan (Yesterday): "Leg day tomorrow bro?"
+    Mark (Yesterday): "You know it. 6am sharp."
+  Pizza Palace:
+    Pizza (Friday): "Your order has been delivered!"
+
+
+================================================================================
+PROLOGUE  —  Oct 31, 2023 · ~9:00 PM
+(Sally thread. Source: lib/data/story.dart, node 'start')
+================================================================================
+
+Sally:  oh hey ethan.
+Sally:  um, maybe? kinda busy with homework rn tbh 📚
+Sally:  whats up?
+
+  > Just wanted to say hi.                          [→ just_hi]
+  > You always studying lol. Take a break?          [→ take_break]
+  > I heard something weird about the old park.     [→ weird_park]
+
+--- BRANCH: just_hi ---
+Sally:  aww lol
+Sally:  thats actually kinda sweet
+Sally:  you could've just called tho 😭
+  > Calling is scary            [→ awkward]
+  > Texting feels easier idk     [→ awkward]   (both → awkward)
+
+--- awkward ---
+Sally:  omg you're so awkward 💀 i mean that nicely
+Sally:  okay fine i'll take a little break
+Sally:  what do you wanna talk about?
+Sally:  actually wait... i really should finish this first 😩
+Sally:  anyway i should get back to this homework
+Sally:  but hey
+Sally:  text me later tonight? like after 10?
+  > Yeah for sure 👍     [→ talk_later_ok]
+  > Why after 10?        [→ talk_later_why]
+
+--- BRANCH: take_break ---
+Sally:  EXCUSE ME i study like twice a week
+Sally:  i'm not even that smart i just pretend
+Sally:  okay fine maybe a small break won't kill me
+  > See? I'm a good influence              [→ good_influence]
+  > Finally. I was worried you'd say no.   [→ nervous_cute]
+
+--- good_influence ---
+Sally:  lmaooo sure ethan, you're SO helpful 🙄❤️
+Sally:  anyway i should get back to this homework
+Sally:  but hey
+Sally:  text me later tonight? like after 10?
+  > Yeah for sure 👍     [→ talk_later_ok]
+  > Why after 10?        [→ talk_later_why]
+
+--- nervous_cute ---
+Sally:  wait were you actually nervous?? that's cute omg
+Sally:  anyway i should get back to this homework
+Sally:  but hey
+Sally:  text me later tonight? like after 10?
+  > Yeah for sure 👍     [→ talk_later_ok]
+  > Why after 10?        [→ talk_later_why]
+
+--- BRANCH: weird_park ---
+Sally:  wait what
+Sally:  like what kind of weird
+Sally:  ...actually nvm i don't wanna know i'm trying to sleep tonight 😭
+  > Haha nevermind, forget I said it    [→ scare_me]
+  > It's probably nothing                [→ scare_me]   (both → scare_me)
+
+--- scare_me ---
+Sally:  ethan i swear if you're trying to scare me
+Sally:  😐
+Sally:  ...
+Sally:  okay what did you hear
+Sally:  actually nvm dont tell me rn
+Sally:  anyway i should get back to this homework
+Sally:  but hey
+Sally:  text me later tonight? like after 10?
+  > Yeah for sure 👍     [→ talk_later_ok]
+  > Why after 10?        [→ talk_later_why]
+
+--- PROLOGUE ENDINGS (both terminate the convo; clock keeps ticking) ---
+talk_later_ok:
+  Sally:  🙂 okay. talk later ethan.
+talk_later_why:
+  Sally:  idk i just feel more like myself at night lol
+  Sally:  talk later 🙂
+
+  >>> The in-game clock advances. At 10:10 PM the Chapter 1 card appears.
+
+
+================================================================================
+CHAPTER 1  —  "after 10"  ·  Oct 31, ~10:10 PM
+(Sally thread. Source: story.dart, nodes 'c1_*')
+================================================================================
+
+Sally:  im free
+  > oh hey, thought you forgot      [→ c1_forgot]
+  > took you long enough lol        [→ c1_long_enough]
+  > hey                             [→ c1_hey]
+
+--- c1_forgot ---
+Sally:  lmaooo i said after 10 and it's literally 10:10
+Sally:  i was on time ethan
+  [Continue → c1_doing_evening]
+
+--- c1_long_enough ---
+Sally:  😐 i was doing homework
+Sally:  you're lucky i texted at all
+  [Continue → c1_doing_evening]
+
+--- c1_hey ---
+Sally:  hey 😊
+Sally:  glad you're still up
+  [Continue → c1_doing_evening]
+
+--- c1_doing_evening ---
+Sally:  so what were you doing all evening
+  > nothing really. just thinking                       [→ c1_thinking]
+  > watching something but i couldn't focus             [→ c1_watching]
+  > waiting honestly                                    [→ c1_waiting]
+
+--- c1_thinking ---
+Sally:  thinking about what
+  > stuff idk. you know how it is              [→ c1_thinking_stuff]
+  > just random things. nothing important      [→ c1_thinking_random]
+  (Both replies are identical:)
+Sally:  yeah i get that
+Sally:  i do that too sometimes. just sit there with my brain going
+  [Continue → c1_random_q]
+
+--- c1_watching ---
+Sally:  same honestly
+Sally:  i tried watching something earlier and i kept zoning out
+  [Continue → c1_random_q]
+
+--- c1_waiting ---
+Sally:  ...waiting for what
+  > idk. for something to happen i guess    [→ c1_waiting_idk]
+  > this. talking to someone                [→ c1_waiting_this]
+
+  c1_waiting_idk:
+    Sally:  oh
+    Sally:  fair enough
+    [Continue → c1_random_q]
+  c1_waiting_this:
+    Sally:  oh
+    Sally:  that's... yeah okay 😊
+    Sally:  same tbh
+    [Continue → c1_random_q]
+
+--- c1_random_q ---
+Sally:  can i ask you something kinda random
+Sally:  like not weird just. idk. random
+  > go for it             [→ c1_close]
+  > now i'm nervous lol   [→ c1_nervous]
+  > depends on how random [→ c1_depends]
+
+  c1_nervous:
+    Sally:  omg it's not bad ethan calm down 😭
+    [Continue → c1_close]
+  c1_depends:
+    Sally:  it's pretty random
+    Sally:  like a 7 out of 10 random
+    [Continue → c1_close]
+
+--- c1_close ---
+Sally:  do you think we're close
+Sally:  like as friends. do you think we actually know each other
+  > yeah i think so. more than most people     [→ c1_close_yeah]
+  > honestly? i'm not sure. i want to be        [→ c1_close_not_sure]
+  > what's making you think about that          [→ c1_close_why]
+
+  c1_close_yeah:
+    Sally:  yeah
+    Sally:  i feel like you actually listen when i talk
+    Sally:  some people just wait for their turn to speak you know
+    [Continue → c1_know_about_me]
+
+  c1_close_not_sure:
+    Sally:  ...want to be?
+    Sally:  what does that mean
+      > just like. closer in general idk                          [→ c1_want_closer]
+      > i feel like there's still stuff i don't know about you    [→ c1_stuff_unknown]
+    c1_want_closer:
+      Sally:  hm
+      Sally:  yeah maybe
+      [Continue → c1_know_about_me]
+    c1_stuff_unknown:
+      Sally:  hm
+      Sally:  yeah there probably is
+      Sally:  stuff i don't really show people
+      [Continue → c1_know_about_me]
+
+  c1_close_why:
+    Sally:  idk
+    Sally:  i was just thinking about who actually knows me
+    Sally:  like really knows me
+    Sally:  and the list is pretty short
+    [Continue → c1_know_about_me]
+
+--- c1_know_about_me ---
+Sally:  what's something you think you know about me
+Sally:  that like. most people don't notice
+  > you get quiet when something's actually bothering you. like really quiet   [→ c1_notice_quiet]
+  > you make jokes when you're uncomfortable                                    [→ c1_notice_jokes]
+  > i don't know if i should say                                                [→ c1_notice_hesitant]
+
+  c1_notice_quiet:
+    Sally:  ...
+    Sally:  yeah
+    Sally:  i didn't think you noticed that
+    [Continue → c1_scary_observation]
+  c1_notice_jokes:
+    Sally:  omg
+    Sally:  that's so true and i hate that you see that
+    Sally:  😭
+    [Continue → c1_scary_observation]
+  c1_notice_hesitant:
+    Sally:  now you HAVE to say it
+      > you seem lonely sometimes. even around people   [→ c1_notice_lonely]
+      > you care a lot more than you let on             [→ c1_notice_care]
+    (Both replies identical:)
+    Sally:  ethan
+    Sally:  why are you so
+    Sally:  ugh
+    Sally:  okay yeah. both of those are true
+    [Continue → c1_scary_observation]
+
+--- c1_scary_observation ---
+Sally:  that's kind of scary actually
+Sally:  that someone sees that
+Sally:  is that weird to say
+  > no. i think it's a good kind of scary   [→ c1_good_scary]
+  > not weird. i get it                      [→ c1_good_scary]   (both → c1_good_scary)
+
+--- c1_good_scary ---
+Sally:  yeah
+Sally:  good kind of scary
+Sally:  i like that
+Sally:  ...
+Sally:  hey ethan
+Sally:  i'm glad you texted me earlier
+  > me too                                  [→ c1_glad_too]
+  > you texted me actually. just now lol    [→ c1_glad_you_texted]
+  > i almost didn't                         [→ c1_glad_almost_didnt]
+
+  c1_glad_too:
+    Sally:  😊
+    [Continue → c1_sleep_soon]
+  c1_glad_you_texted:
+    Sally:  you know what i mean 😭
+    [Continue → c1_sleep_soon]
+  c1_glad_almost_didnt:
+    Sally:  why
+      > didn't want to bother you            [→ c1_bother]
+      > wasn't sure you'd want to talk        [→ c1_bother]
+    c1_bother:
+      Sally:  ethan i literally told you to text me
+      Sally:  i wanted to talk to you
+      [Continue → c1_sleep_soon]
+
+--- c1_sleep_soon ---
+Sally:  okay i should actually sleep
+Sally:  it's almost 11
+  > yeah. goodnight sally       [→ c1_gn_normal]
+  > already?                    [→ c1_gn_already]
+  > same. talk tomorrow?        [→ c1_gn_normal]
+
+  c1_gn_normal:
+    Sally:  goodnight ethan 🙂
+    Sally:  talk tomorrow
+    [Continue → c1_one_more_thing]
+  c1_gn_already:
+    Sally:  yeah i'm tired
+    Sally:  goodnight ethan 🙂
+    Sally:  talk tomorrow
+    [Continue → c1_one_more_thing]
+
+--- c1_one_more_thing  (the first real "off" beat) ---
+Sally:  ...
+Sally:  hey one more thing
+Sally:  do you ever get the feeling
+Sally:  like something's just. off
+Sally:  like everything's normal but something underneath isn't
+  > sometimes yeah. why?   [→ c1_off_why]
+  > what do you mean       [→ c1_off_mean]
+  > ...right now?          [→ c1_off_now]
+
+  (All three lead to the SAME ending — Chapter 1 close:)
+Sally:  nvm lol i'm just tired
+Sally:  goodnight for real this time 🙂
+
+  >>> End of Chapter 1. Time skip → Chapter 2 ("good morning").
+
+
+================================================================================
+CHAPTER 2  —  "good morning"  ·  Nov 1, 9:00 AM
+(Sources: lib/data/chapter2.dart, nodes 'c2_*')
+Sally feels "off" all morning; a hard MOM interruption lands mid-chapter.
+================================================================================
+
+--- c2_start (Ethan opens) ---
+  > hey good morning   [→ c2_sally_morning]
+
+Sally:  morning
+  > sleep okay?                       [→ c2_sleep]
+  > you're up early                   [→ c2_early]
+  > how's the homework situation lol  [→ c2_homework]
+
+  c2_sleep:    Sally: yeah        [Continue → c2_day_check]
+  c2_early:    Sally: not really  [Continue → c2_day_check]
+  c2_homework: Sally: done        [Continue → c2_day_check]
+
+--- c2_day_check (Ethan-led, no Sally line) ---
+  > nice day out today btw                                  [→ c2_nice_day]
+  > i walked past the old park this morning actually         [→ c2_park_morning]
+  > you doing anything today                                 [→ c2_doing_today]
+
+  c2_nice_day:     Sally: is it / maybe   [Continue → c2_okay_check]
+  c2_park_morning: Sally: okay / 👍        [Continue → c2_okay_check]
+  c2_doing_today:  Sally: not sure / oh    [Continue → c2_okay_check]
+
+--- c2_okay_check ---
+  > you seem a little quiet     [→ c2_quiet]
+  > did i say something weird   [→ c2_weird]
+  > nvm forget i asked          [→ c2_nvm]
+
+  c2_quiet:  Sally: i'm fine. just tired   [Continue → c2_apology]
+  c2_weird:  Sally: no. why                [Continue → c2_apology]
+  c2_nvm:    Sally: i'm fine ethan         [Continue → c2_apology]
+
+--- c2_apology ---
+Sally:  you don't have to apologize
+  > okay 👍                                          [→ c2_okay_thumb]
+  > just feels different from last night i guess     [→ c2_different]
+  > you sure you're good                             [→ c2_sure_good]
+
+  c2_okay_thumb:
+    Sally:  i have to go do something
+    Sally:  i'll message you later
+    [Continue → c2_mom_start]
+  c2_different:
+    Sally:  what do you mean
+      > nothing. nevermind                                          [→ c2_diff_nvm]
+      > we were talking about a lot. and now it's just. idk          [→ c2_diff_lot]
+    c2_diff_nvm:
+      Sally:  okay
+      Sally:  i have to go do something
+      Sally:  i'll message you later
+      [Continue → c2_mom_start]
+    c2_diff_lot:
+      Sally:  i remember. i just have a lot on my mind
+      Sally:  i have to go do something
+      Sally:  i'll message you later
+      [Continue → c2_mom_start]
+  c2_sure_good:
+    Sally:  yes. i'm sure
+    Sally:  i have to go do something
+    Sally:  i'll message you later
+    [Continue → c2_mom_start]
+
+------------------------------------------------------------
+MOM SECTION (Chapter 2)  — contact switches to MOM
+------------------------------------------------------------
+Mom:  Ethan i just got an email from your school
+Mom:  your grades are dropping. badly.
+Mom:  i'm at work right now so i can't call but we are talking about this tonight
+  > it's not that bad        [→ c2_mom_bad]
+  > i know. i'll fix it       [→ c2_mom_fix]
+  > okay                      [→ c2_mom_okay]
+
+  c2_mom_bad:
+    Mom:  Ethan your math is a D. your english is barely passing. how is that not bad
+    Mom:  i don't understand what is going on with you lately
+    [Continue → c2_mom_health]
+  c2_mom_fix:
+    Mom:  you said that last month
+    Mom:  i need you to actually do something about it not just say it
+    [Continue → c2_mom_health]
+  c2_mom_okay:
+    Mom:  that's all you have to say? okay?
+    Mom:  ethan i'm worried about you. you barely talk to me anymore
+    [Continue → c2_mom_health]
+
+--- c2_mom_health ---
+Mom:  are you sleeping properly? eating?
+  > yes mom i'm fine                          [→ c2_mom_fine]
+  > i've just been distracted lately           [→ c2_mom_distracted]
+  > can we talk tonight i'm kind of busy rn    [→ c2_mom_busy]
+
+  c2_mom_fine:
+    Mom:  you don't seem fine
+    Mom:  i'll be home by 7. please be there.
+    [Continue → c2_mom_end]
+  c2_mom_distracted:
+    Mom:  distracted by what
+      > just stuff. school stress   [→ c2_mom_stress]
+      > nothing. i'll handle it     [→ c2_mom_handle]
+    (Both replies identical:)
+    Mom:  ethan "nothing" is not an answer
+    Mom:  i'll be home by 7. we're talking.
+    [Continue → c2_mom_end]
+  c2_mom_busy:
+    Mom:  okay. but ethan
+    Mom:  i love you. i just need you to talk to me sometimes
+    Mom:  home by 7.
+    [Continue → c2_mom_end]
+
+--- c2_mom_end ---
+Mom:  💙
+  [Continue → c2_sally_return]
+
+------------------------------------------------------------
+SALLY RETURN (Chapter 2)
+------------------------------------------------------------
+Sally:  hey i'm back
+  > hey. that was quick   [→ c2_quick]
+  > welcome back          [→ c2_welcome]
+  > hey                   [→ c2_hey_back]
+  (All three replies identical:)
+Sally:  sorry about earlier
+Sally:  i'm not really a morning person
+  [Continue → c2_morning_person]
+
+--- c2_morning_person ---
+  > no you're good. i get it   [→ c2_get_it]
+  > yeah i noticed lol         [→ c2_noticed]
+  > it's fine                  [→ c2_fine]
+
+  c2_get_it:  Sally: what are you doing today   [Continue → c2_doing_today_2]
+  c2_noticed: Sally: was i that obvious / sorry / what are you doing today  [Continue → c2_doing_today_2]
+  c2_fine:    Sally: what are you doing today   [Continue → c2_doing_today_2]
+
+--- c2_doing_today_2 ---
+  > nothing probably. just staying in            [→ c2_staying_in]
+  > might go outside later. clear my head         [→ c2_outside]
+  > honestly no idea. today feels weird already   [→ c2_weird_day]
+
+  c2_staying_in:
+    Sally:  sally can i ask you something    (note: Sally says her own name — possible typo to fix)
+    [Continue → c2_ask_something]
+  c2_outside:
+    Sally:  where
+    Sally:  oh
+    Sally:  not the park though right
+      > lol why not the park            [→ c2_park_why]
+      > why do you say it like that      [→ c2_park_tone]
+    c2_park_why:
+      Sally:  no reason
+      Sally:  just. go somewhere nicer
+      [Continue → c2_ask_something]
+    c2_park_tone:
+      Sally:  i didn't say it like anything
+      Sally:  i just meant there's better places
+      [Continue → c2_ask_something]
+  c2_weird_day:
+    Sally:  weird how
+      > idk. just one of those days                       [→ c2_weird_idk]
+      > got some stuff going on at home. nothing major     [→ c2_weird_home]
+    (Both replies identical:)
+    Sally:  yeah
+    Sally:  i know that feeling
+    [Continue → c2_ask_something]
+
+--- c2_ask_something ---
+Sally:  yeah
+  > have you ever actually been to that park             [→ c2_ask_park]
+  > do you ever feel like you don't really know someone   [→ c2_ask_know]
+  > nevermind. it's dumb                                  [→ c2_ask_nvm]
+
+  c2_ask_park:
+    Sally:  which park
+    Sally:  ...
+    Sally:  why do you keep bringing that up
+      > just curious. heard something about it                   [→ c2_park_curious]
+      > someone mentioned it and it stuck in my head idk          [→ c2_park_stuck]
+    (Both replies identical:)
+    Sally:  ethan
+    Sally:  just leave it alone okay
+    Sally:  please
+    [Continue → c2_end_convo]
+  c2_ask_know:
+    Sally:  what do you mean
+    Sally:  ...
+    Sally:  yeah
+    Sally:  i think about that a lot actually
+    Sally:  doesn't matter
+    Sally:  just people
+    [Continue → c2_end_convo]
+  c2_ask_nvm:
+    Sally:  tell me
+    Sally:  okay
+    [Continue → c2_end_convo]
+
+--- c2_end_convo ---
+Sally:  i should go eat something
+Sally:  talk later?
+  > yeah. talk later   [→ c2_end_bye]
+  > hey sally          [→ c2_end_hey]
+  > sure               [→ c2_end_bye]
+
+  c2_end_bye:
+    Sally:  later ethan 🙂
+    [Continue → c2_finish]
+  c2_end_hey:
+    Sally:  yeah?
+    Sally:  ...
+    Sally:  yeah
+    Sally:  it was
+    Sally:  later ethan 🙂
+    [Continue → c2_finish]
+
+  >>> c2_finish = end of Chapter 2. Time skip → Chapter 3.
+
+
+================================================================================
+CHAPTER 3  —  "did you hear about the park"  ·  Nov 1, 5:00 PM
+(Sources: lib/data/chapter3.dart, nodes 'c3_*')
+The mystery surfaces: a body is found at the park. Sally clearly knows more
+than she admits. Introduces MARK (hacker friend) and a second MOM beat.
+================================================================================
+
+--- c3_start (Ethan opens) ---
+  > hey you good   [→ c3_sally_yeah]
+Sally:  yeah
+  > how was the rest of your day   [→ c3_rest_day]
+Sally:  fine. yours
+  > pretty boring honestly                       [→ c3_boring]
+  > same as always                               [→ c3_same]
+  > weird. couldn't stop thinking about stuff     [→ c3_weird]
+
+  c3_boring: Sally: yeah   [Continue → c3_doing_tonight]
+  c3_same:   Sally: mm     [Continue → c3_doing_tonight]
+  c3_weird:
+    Sally:  like what
+      > nothing specific. just one of those days   [→ c3_weird_specific]
+      > just things. you know how it is             [→ c3_weird_things]
+    (Both replies identical:)
+    Sally:  yeah
+    Sally:  i know how it is
+    [Continue → c3_doing_tonight]
+
+--- c3_doing_tonight (Ethan-led) ---
+  > you doing anything tonight   [→ c3_sally_response]
+Sally:  probably not
+Sally:  you
+  > nah just staying in                              [→ c3_staying_in]
+  > might text this guy mark you don't know him      [→ c3_text_mark]
+  > nothing. was hoping to talk actually             [→ c3_talk_actually]
+
+  c3_staying_in:  [Continue → c3_mark_start]
+  c3_text_mark:
+    Sally:  okay
+      > he's funny you'd hate him   [→ c3_hate_him]
+    Sally:  lol
+    [Continue → c3_mark_start]
+  c3_talk_actually:
+    Sally:  ...
+    Sally:  we're talking now
+      > yeah   [→ c3_talk_yeah]
+    Sally:  i know
+    [Continue → c3_mark_start]
+
+------------------------------------------------------------
+MARK SECTION (Chapter 3)  — contact switches to MARK (hacker friend)
+------------------------------------------------------------
+Mark:  brooo i just failed a practice test on purpose to see what would happen
+Mark:  teacher didn't even notice💀
+  > you are actually insane   [→ c3_mark_insane]
+  > why would you do that     [→ c3_mark_why]
+  > did she say anything      [→ c3_mark_say]
+
+  c3_mark_insane:
+    Mark:  i know i know
+    Mark:  okay but in my defense i've been doing these ethical hacking courses and my brain is just built different now
+    Mark:  like i see everything as a test
+    [Continue → c3_mark_doing]
+  c3_mark_why:
+    Mark:  for science ethan. for SCIENCE
+    Mark:  also these hacking courses i've been taking are making me think differently about everything lol
+    Mark:  like everything is just a system you know
+    [Continue → c3_mark_doing]
+  c3_mark_say:
+    Mark:  NOTHING. she just moved on
+    Mark:  bro these ethical hacking courses are lowkey changing how i see people
+    Mark:  like everyone has patterns. everyone is predictable
+    [Continue → c3_mark_doing]
+
+--- c3_mark_doing ---
+Mark:  anyway what are you doing
+  > talking to sally   [→ c3_mark_sally]
+  > nothing much       [→ c3_mark_boring]
+  > just chilling      [→ c3_mark_boring]
+
+  c3_mark_sally:
+    Mark:  ohhhh
+    Mark:  sally sally? crush sally?
+      > shut up   [→ c3_mark_shut_up]
+    Mark:  😭😭 bro just tell her already
+      > i will not be taking questions at this time   [→ c3_mark_news]
+  c3_mark_boring:
+    Mark:  boring
+    Mark:  come online later we can play something
+      > maybe   [→ c3_mark_maybe]
+    Mark:  that means no 😭
+    [Continue → c3_mark_news]
+
+--- c3_mark_news ---
+Mark:  actually wait have you seen the news today
+  > no what happened              [→ c3_mark_park]
+  > no i've been offline all day   [→ c3_mark_park]
+  > no why                         [→ c3_mark_park]
+
+--- c3_mark_park (first hint of the body) ---
+Mark:  something about that old park on the east side
+Mark:  apparently they found something there
+Mark:  idk man it's probably nothing
+Mark:  anyway come online later yeah
+  > yeah maybe   [→ c3_sally_return]
+
+------------------------------------------------------------
+SALLY RETURN (Chapter 3)
+------------------------------------------------------------
+  > sorry got distracted   [→ c3_sally_fine]
+Sally:  it's fine
+  > that was mark. he's an idiot but like. a good idiot   [→ c3_sally_lol]
+Sally:  lol
+  > hey can i ask you something                            [→ c3_ask_something]
+  > he mentioned something about the park actually          [→ c3_mention_park]
+  > anyway. what are you thinking about tonight             [→ c3_thinking_tonight]
+
+  c3_ask_something:
+    Sally:  yeah
+      > you ever heard anything about that old park. the one on the east side   [→ c3_ask_park]
+    Sally:  ...
+    Sally:  why
+      > just curious. mark mentioned it   [→ c3_mark_mentioned]
+    Sally:  what did he say
+      > nothing specific. just that something happened there   [→ c3_park_happened]
+    Sally:  oh
+    Sally:  i don't really know anything about it
+    [Continue → c3_mom_start]
+
+  c3_mention_park:
+    Sally:  what about it
+      > just that something happened there apparently   [→ c3_happened_apparently]
+    Sally:  something like what
+      > he didn't say. you know anything about it   [→ c3_know_anything]
+    Sally:  no
+    Sally:  why would i
+    [Continue → c3_mom_start]
+
+  c3_thinking_tonight:
+    Sally:  nothing probably
+    Sally:  you
+    [Continue → c3_mom_start]
+
+------------------------------------------------------------
+MOM SECTION (Chapter 3)  — the reveal
+------------------------------------------------------------
+Mom:  ethan are you home
+  > yeah   [→ c3_mom_good]
+Mom:  good. just saw something on the news. that old park near the east side
+Mom:  they found a body there ethan
+  > wait what               [→ c3_mom_what]
+  > are you serious         [→ c3_mom_serious]
+  > ...what kind of body    [→ c3_mom_kind]
+
+  c3_mom_what:
+    Mom:  yes. they're not letting anyone near the area now
+    Mom:  police have it blocked off
+    [Continue → c3_mom_stay_away]
+  c3_mom_serious:
+    Mom:  yes. it's all over the news right now
+    Mom:  they don't know much yet but the whole area is restricted
+    [Continue → c3_mom_stay_away]
+  c3_mom_kind:
+    Mom:  ethan.
+    Mom:  just a body okay. that's all they said
+    Mom:  the whole park is off limits now
+    [Continue → c3_mom_stay_away]
+
+--- c3_mom_stay_away ---
+Mom:  i just want you to stay away from there okay
+Mom:  i know you and your friends are always wandering around
+  > yeah okay. i wasn't going there anyway   [→ c3_mom_okay]
+  > mom i'm literally just at home            [→ c3_mom_okay]
+  > okay i won't go. who was it               [→ c3_mom_who]
+
+  c3_mom_who:
+    Mom:  they haven't said yet
+    Mom:  please just stay away ethan. i mean it
+    [Continue → c3_mom_okay]
+
+--- c3_mom_okay ---
+  > okay mom. i won't go   [→ c3_mom_love]
+Mom:  thank you. i'll be home by 7. there's food in the fridge
+Mom:  love you 💙
+  > love you too   [→ c3_sally_return_2]
+
+------------------------------------------------------------
+SALLY RETURN 2 (Chapter 3)  — Sally admits she knew
+------------------------------------------------------------
+  > hey sorry again   [→ c3_sally_okay_2]
+Sally:  it's okay
+Sally:  everything alright
+  > yeah. just my mom               [→ c3_just_mom]
+  > did you see the news today      [→ c3_news_today]
+  > yeah. hey sally                 [→ c3_hey_sally]
+  > actually. no. not really        [→ c3_not_really]
+
+  c3_just_mom:
+    Sally:  okay
+    [Continue → c3_messing_me]
+  c3_not_really:
+    Sally:  what's wrong
+      > nothing. forget it   [→ c3_forget_it]
+    Sally:  ethan
+      > seriously it's fine   [→ c3_messing_me]
+  c3_news_today:
+    Sally:  ...which part
+      > the park   [→ c3_the_park]
+    Sally:  oh
+    Sally:  yeah
+    Sally:  i saw
+      > you saw and you didn't say anything   [→ c3_didnt_say]
+    Sally:  what was i supposed to say
+    [Continue → c3_messing_me]
+  c3_hey_sally:
+    Sally:  yeah
+      > that park i keep mentioning   [→ c3_park_mentioning]
+      > they found a body there        [→ c3_sally_know]
+    Sally:  ...
+    Sally:  i know
+    [Continue → c3_messing_me]
+
+--- c3_messing_me (Ethan-led chain) ---
+  > it's kind of messing with me honestly   [→ c3_messing_me_options]
+  > i don't know why. i've never even been there   [→ c3_messing_why]
+  > something about it just feels off              [→ c3_messing_why]
+  > like i keep thinking about it and i don't know why   [→ c3_messing_why]
+Sally:  yeah
+Sally:  some places are just like that
+  [Continue → c3_leave_alone]
+
+--- c3_leave_alone ---
+Sally:  ethan
+Sally:  just leave the park alone okay
+  > yeah. you're probably right                 [→ c3_ask_weird]
+  > why does everyone keep saying that          [→ c3_everyone_saying]
+  > what do you know about it sally              [→ c3_what_know]
+
+  c3_everyone_saying:
+    Sally:  who else said that
+      > my mom   [→ c3_mom_said]
+    Sally:  ...
+    Sally:  smart woman
+    [Continue → c3_ask_weird]
+  c3_what_know:
+    Sally:  nothing
+    Sally:  i just mean it's not worth thinking about
+    Sally:  bad things happen in places and then the places just. carry it
+    Sally:  you know
+    [Continue → c3_ask_weird]
+
+--- c3_ask_weird (the closing "off" beat, echoes Ch.1) ---
+  > hey can i ask you something weird   [→ c3_sally_sure]
+Sally:  sure
+  [Continue → c3_decided]
+  > do you ever get the feeling like something's already decided. like no matter what you do, something's already been decided for you   [→ c3_decided_response]
+Sally:  yeah
+Sally:  actually
+Sally:  all the time
+Sally:  ...
+Sally:  i have to go eat
+Sally:  talk later ethan
+  > yeah. talk later   [→ c3_end_offline]
+  > hey sally          [→ c3_end_hey]
+  > okay. goodnight     [→ c3_end_offline]
+
+  c3_end_hey:
+    Sally:  yeah?
+      > nothing. nevermind   [→ c3_end_nvm]
+    Sally:  ...okay
+    Sally:  goodnight ethan
+    [Continue → c3_end_offline]
+
+  >>> c3_end_offline = END OF CURRENT CONTENT (Sally goes offline).
+
+
+================================================================================
+IN-GAME BROWSER LORE  (assets the mystery is built on)
+Source: lib/data/articles.dart — readable in the in-game web browser.
+These are NOT chat; they're "clues" the player can dig up. The real park is
+named "RAVENCREST AMUSEMENT PARK" in the lore (the chats just call it "the
+old park / east side park").
+================================================================================
+
+KEY TAKEAWAYS (for puzzle design):
+  • Ravencrest opened May 15 1987 (founder: Elias Thorne), closed 2009.
+  • LAYOUT: figure-eight. South Main Gate (welded shut). North Service Entrance
+    (old logging road; least monitored — main trespasser route). An internal
+    east–west fence splits "Future World" / "Frontier Land" with a central
+    double gate near the old "Sky Ride" station. A hole in the chain-link on
+    the EAST side (behind blackberry bushes) is a known squeeze-through.
+  • GUARD SCHEDULE (SecureCorp contract SC-2020-RC): 3 vehicular patrols/day —
+    Morning 06:00–06:45, Afternoon 14:00–14:45, Night 22:00–22:45.
+    K-9 units ONLY on the night patrol. (Forum posts give noisier, conflicting
+    hearsay times — the official contract is the reliable source.)
+  • RF JAMMERS (installed 2011, solar-powered): block cell (3G/4G/LTE) + Wi-Fi.
+    They do NOT cover lower VHF/UHF bands. A confiscated walkie-talkie worked at
+    frequency 151.820 MHz inside the fence (police report case #19-4420).
+  • "No phone signal near the park" is repeatedly confirmed (community newsletter,
+    forum posts) — i.e. you can't call for help inside.
+
+ARTICLE INDEX (id — title — source):
+  LAYOUT SET
+   1  Ravencrest Amusement Park: A Complete History        WhiteCreekWiki.net
+   2  Abandoned Places of West Virginia — Ravencrest        AbandonedUSA.com
+   3  White Creek Local Heritage Sites — Annual Report 2021 WhiteCreekGov.org
+   4  My Night at Ravencrest — CreepyPlaces Forum Post      CreepyPlaces.net
+   5  Ravencrest Demolition Proposal Denied Again           WhiteCreekGazette.com
+  GUARD-SCHEDULE SET
+   6  Security Concerns at Ravencrest — Letter to Editor    WhiteCreekGazette.com
+   7  Ravencrest Security Contract — Public Records 2020    WhiteCreekGov.org
+   8  Urban Explorer's Guide to White Creek                 ExploreWV.com
+   9  WV Abandoned Sites Safety Report 2023                 WVDOT.gov
+  10  Night at Ravencrest Part 2 — CreepyPlaces Forum       CreepyPlaces.net
+  RADIO-FREQUENCY SET
+  11  Ravencrest Security Infrastructure                    WhiteCreekWiki.net
+  12  RF Jamming Laws and Exceptions in WV                  LegalEagleWV.com
+  13  Ravencrest Trespassing Incident Report 2019           WhiteCreekPD.gov
+  14  How Do RF Jammers Work?                               TechExplained.com
+  15  White Creek Community Watch Newsletter — Mar 2022     WhiteCreekCommunity.org
+  GENERIC FILLER (noise / red herrings)
+  16  Top 10 Hiking Trails in WV                            WVTourism.com
+  17  Local Bake Sale Raises $5000 for Library              WhiteCreekGazette.com
+  18  New Library Hours Announced                           WhiteCreekLibrary.org
+  19  Review: The Bluebird Diner                            WhiteCreekEats.com
+  20  High School Football Schedule                         Raven Creek Gazette
+  21  7 Ways to Winterize Your Home                         DIYDaily.com
+  22  Lost Dog: Golden Retriever                            Local Classifieds
+  23  Upcoming Town Hall Meeting Agenda                     WhiteCreekGov.org
+  24  Best Fishing Spots in White Creek                     WVOutdoors.com
+  25  Opinion: Why We Need a New Traffic Light              WhiteCreekGazette.com
+
+
+================================================================================
+NOTES FOR ENHANCEMENT (observations while transcribing)
+================================================================================
+  • Many "branches" reconverge immediately with identical Sally replies (e.g.
+    c1_thinking_stuff vs c1_thinking_random; c1_notice_lonely vs c1_notice_care).
+    These are cosmetic forks — good candidates to either (a) make consequential
+    via a memory/affinity variable, or (b) collapse.
+  • The prologue, Ch.1, and Ch.3 each end on the SAME "do you ever feel like
+    something's off / already decided" motif — a deliberate recurring hook that
+    currently goes nowhere. Strong thread to pay off in a Chapter 4.
+  • Sally NEVER explicitly connects to the park mystery in text, but every park
+    mention makes her deflect ("just leave it alone", "i know", "smart woman").
+    The browser lore is the only place the park has a name/details. The two
+    layers (chat + browser) are not yet mechanically linked.
+  • Likely bug/typo: node c2_staying_in has Sally say "sally can i ask you
+    something" — Sally addresses herself by name. Should probably be "ethan".
+  • Content currently ends at c3_end_offline (Sally goes offline). No resolution
+    — natural place to author Chapter 4 / an ending.
+  • Filler articles 16–25 are pure noise; the 3 clue-sets (layout / guard
+    schedule / radio frequency) imply an intended "plan a trip to the park"
+    puzzle that the chat script doesn't yet act on.
+================================================================================
