@@ -18,7 +18,6 @@ class _LockScreenState extends State<LockScreen> {
   final _controller = TextEditingController();
   bool _obscure = true;
   bool _error = false;
-  bool _showHint = false;
 
   static const _names = {
     PhoneView.gallery: 'Photos',
@@ -141,9 +140,6 @@ class _LockScreenState extends State<LockScreen> {
                               size: 16, weight: FontWeight.w600)),
                     ),
                   ),
-
-                  const SizedBox(height: 18),
-                  _hint(),
                 ],
               ),
             ),
@@ -201,34 +197,4 @@ class _LockScreenState extends State<LockScreen> {
     );
   }
 
-  Widget _hint() {
-    return Column(
-      children: [
-        GestureDetector(
-          onTap: () => setState(() => _showHint = !_showHint),
-          behavior: HitTestBehavior.opaque,
-          child: Text(
-            "Don't know the passcode?",
-            style: AppText.body(
-                size: 13,
-                color: AppColors.blue,
-                weight: FontWeight.w500),
-          ),
-        ),
-        if (_showHint)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Text(
-              'Passcodes for leaked phone models get posted online. Open the '
-              'Browser and search — find this exact model and software version.',
-              textAlign: TextAlign.center,
-              style: AppText.body(
-                  size: 12.5,
-                  height: 1.5,
-                  color: AppColors.textTertiary),
-            ).animate().fadeIn(duration: 200.ms),
-          ),
-      ],
-    );
-  }
 }

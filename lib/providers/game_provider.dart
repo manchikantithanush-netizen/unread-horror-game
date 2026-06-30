@@ -88,6 +88,9 @@ class GameProvider extends ChangeNotifier {
   bool _savedCh3 = false;
   bool _savedCh3End = false;
 
+  /// Guards the one-shot Chapter 1 closing fade (new story).
+  bool _ch1Finished = false;
+
   // Overlays
   bool showChapterTitle = false;
   String chapterTitle = 'CHAPTER 1';
@@ -123,6 +126,38 @@ class GameProvider extends ChangeNotifier {
   /// The passcode that lifts the lock — leaked online for this exact model.
   static const String appPasscode = 'Apache2021';
 
+  // --- Manual chat-open gates ---
+  //
+  // Certain Day 2 beats must NOT auto-open the other person's thread. Instead
+  // the story parks on the node and an objective tells the player to open that
+  // chat themselves; opening it releases the gate and the node plays.
+  //   value = [contactId, objective title, objective detail]
+  static const Map<String, List<String>> _chatGates = {
+    'D2_N5': [
+      'sally',
+      'Message Sally',
+      "Mark sent her number — open Sally's chat and say hi",
+    ],
+    'D2_N14': [
+      'sally',
+      "Tell Sally you're in",
+      "The phone's unlocked now — go back to Sally's chat",
+    ],
+    'D2_N18': [
+      'mark',
+      'Fill Mark in',
+      "Open Mark's chat and tell him how it went",
+    ],
+  };
+
+  /// When set, the story is paused until the player opens this contact's chat.
+  String? awaitingChatContactId;
+
+  /// True while the timed passcode mission is running (apps still locked).
+  /// The chat composer uses this to block further messaging until it's done.
+  bool get isPasscodeMissionActive =>
+      currentNodeId == 'D2_N12_MISSION' && !appsUnlocked;
+
   /// Which phone views sit behind the lock.
   static const Set<PhoneView> lockedViews = {
     PhoneView.gallery,
@@ -136,6 +171,17 @@ class GameProvider extends ChangeNotifier {
   bool tryUnlockApps(String input) {
     if (input.trim() == appPasscode) {
       appsUnlocked = true;
+
+      // If this unlock completes the Chapter 1 passcode mission, score the
+      // intuition timer. The player STAYS in the just-unlocked app so they can
+      // see they're in; the Sally payoff (D2_N14) is parked behind a "go tell
+      // her" objective and only plays once they reopen her chat.
+      if (currentNodeId == 'D2_N12_MISSION') {
+        resolveIntuitionTask('find_passcode');
+        _clearObjective();
+        _goToNode('D2_N14');
+      }
+
       notifyListeners();
       return true;
     }
@@ -281,17 +327,6 @@ class GameProvider extends ChangeNotifier {
 
   bool get isMarkAdded => addedContacts.contains('mark');
 
-  /// The turn is handed to Ethan during the firstMessage beat.
-  bool get composerEnabled =>
-      onboardingStep == OnboardingStep.firstMessage &&
-      selectedContactId == 'mark';
-
-  /// Pre-written opening lines Ethan can pick — they all converge on the
-  /// same reply from Mark.
-  List<String> get firstMessageOptions => composerEnabled
-      ? const ['Yo mark', 'Are you online?', 'Dude i got a new phone']
-      : const [];
-
   Timer? _clockTimer;
   Timer? _introTimer;
   Timer? _objectiveTimer;
@@ -312,6 +347,10 @@ class GameProvider extends ChangeNotifier {
   }
 
   String formatClock(DateTime d) => DateFormat('h:mm a').format(d);
+
+  /// 'yyyy-MM-dd' for a message's in-world day — drives the chat's
+  /// "Today" / "Yesterday" date separators.
+  String _dayKey(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 
   // --- Startup flow ---
   void completeWarning() {
@@ -359,6 +398,11 @@ class GameProvider extends ChangeNotifier {
     charismaPoints = 0;
     intuitionPoints = 0;
     _intuitionStarts.clear();
+    _ch1Finished = false;
+    hasChapter1Started = false;
+    currentNodeId = 'D1_N1';
+    completedNodes = {};
+    currentChoices = [];
     _clearObjective();
     notifyListeners();
 
@@ -389,64 +433,21 @@ class GameProvider extends ChangeNotifier {
     }
     conversations['mark'] = conversations['mark'] ?? [];
 
-    onboardingStep = OnboardingStep.firstMessage;
+    onboardingStep = OnboardingStep.done;
     selectedContactId = 'mark';
     phoneView = PhoneView.chat;
     unreadCounts['mark'] = 0;
 
-    _setObjective(
-      'Text Mark from your new phone',
-      detail: 'Let him know you got a new number',
-    );
-    notifyListeners();
-  }
-
-  /// Ethan's player-typed message (only during the firstMessage beat).
-  void sendPlayerMessage(String text) {
-    final t = text.trim();
-    if (t.isEmpty || !composerEnabled) return;
-
-    conversations['mark'] = [
-      ...?conversations['mark'],
-      Message(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        sender: 'me',
-        text: t,
-        timestamp: formatClock(gameTime),
-      ),
-    ];
-    _audio.playSend();
-
-    onboardingStep = OnboardingStep.done;
-    _setObjective('Wait for Mark to reply…');
+    // Chapter 1 proper begins: a Day 1 title card, then Ethan's opening lines
+    // to Mark are handed to the player as choice boxes (node D1_N1).
+    hasChapter1Started = true;
+    _clearObjective();
+    _showChapterTitle('DAY 1', '"new number who dis"');
     notifyListeners();
 
-    _markFirstReply();
-  }
-
-  void _markFirstReply() {
-    Timer(const Duration(milliseconds: 1400), () {
-      isTyping = true;
-      notifyListeners();
-
-      Timer(const Duration(milliseconds: 2200), () {
-        isTyping = false;
-        conversations['mark'] = [
-          ...?conversations['mark'],
-          Message(
-            id: DateTime.now().microsecondsSinceEpoch.toString(),
-            sender: 'other',
-            text: 'wait who dis 😭 new number?',
-            timestamp: formatClock(gameTime),
-          ),
-        ];
-        _audio.playReceive();
-        _clearObjective();
-        notifyListeners();
-
-        // === CHECKPOINT 1 — right after Mark replies to our first message ===
-        checkpoint();
-      });
+    Future.delayed(const Duration(seconds: 3), () {
+      showChapterTitle = false;
+      _goToNode('D1_N1');
     });
   }
 
@@ -544,6 +545,7 @@ class GameProvider extends ChangeNotifier {
     phoneView = PhoneView.chat;
     unreadCounts[contactId] = 0;
     notifyListeners();
+    _maybeReleaseChatGate();
   }
 
   void setPhoneView(PhoneView view) {
@@ -571,8 +573,32 @@ class GameProvider extends ChangeNotifier {
   // --- Story engine ---
   void _goToNode(String nodeId) {
     currentNodeId = nodeId;
+
+    // Some beats wait for the player to open the right chat themselves instead
+    // of the visible thread auto-switching. Park here until they do.
+    final gate = _chatGates[nodeId];
+    if (gate != null &&
+        !(phoneView == PhoneView.chat && selectedContactId == gate[0])) {
+      awaitingChatContactId = gate[0];
+      _setObjective(gate[1], detail: gate[2]);
+      notifyListeners();
+      return;
+    }
+
     notifyListeners();
     _processCurrentNode();
+  }
+
+  /// If the story is parked waiting for a chat to open and the player just
+  /// opened it, release the gate and play the parked node.
+  void _maybeReleaseChatGate() {
+    if (awaitingChatContactId == null) return;
+    if (selectedContactId == awaitingChatContactId &&
+        phoneView == PhoneView.chat) {
+      awaitingChatContactId = null;
+      _clearObjective();
+      _processCurrentNode();
+    }
   }
 
   Future<void> _delay(int ms) =>
@@ -639,6 +665,7 @@ class GameProvider extends ChangeNotifier {
           sender: 'other',
           text: text,
           timestamp: formatClock(gameTime),
+          day: _dayKey(gameTime),
         ),
       ];
 
@@ -675,6 +702,79 @@ class GameProvider extends ChangeNotifier {
 
     _checkChapterTransitions();
     _maybeSaveChapterStart();
+    _handleNodeEffects(nodeId);
+  }
+
+  // --- Chapter 1 scripted side-effects ---
+  //
+  // Fired once, right after a node finishes typing. Keeps the engine itself
+  // data-driven while letting specific story beats trigger contacts, day
+  // transitions, the passcode mission, and the closing fade.
+  void _handleNodeEffects(String nodeId) {
+    switch (nodeId) {
+      case 'D2_N3':
+        // Mark "found her number in four minutes" — Sally is saved as a
+        // contact so her thread can be opened.
+        _addSallyContact();
+        break;
+      case 'D1_END':
+        _beginDay2Transition();
+        break;
+      case 'D2_N12_MISSION':
+        _beginPasscodeMission();
+        break;
+      case 'D2_END':
+        _finishChapter1();
+        break;
+    }
+  }
+
+  void _addSallyContact() {
+    if (!addedContacts.contains('sally')) {
+      addedContacts = [...addedContacts, 'sally'];
+    }
+    conversations['sally'] = conversations['sally'] ?? [];
+    notifyListeners();
+  }
+
+  /// Day 1 closes — a brief "Day 2" card, then Mark opens the morning thread.
+  void _beginDay2Transition() {
+    Future.delayed(const Duration(seconds: 2), () {
+      _showChapterTitle('DAY 2', '"slide into her dms"');
+      Future.delayed(const Duration(seconds: 3), () {
+        showChapterTitle = false;
+        gameTime = DateTime(2023, 11, 1, 9, 14);
+        notifyListeners();
+        _goToNode('D2_N1');
+      });
+    });
+  }
+
+  /// The first timed investigation: find the leaked passcode and unlock the
+  /// phone. The intuition clock starts now; it resolves at the lock screen.
+  void _beginPasscodeMission() {
+    // If the player already cracked the code earlier (apps unlocked before the
+    // mission even started), skip straight to the payoff so we never soft-lock.
+    if (appsUnlocked) {
+      _goToNode('D2_N14');
+      return;
+    }
+    startIntuitionTask('find_passcode');
+    _setObjective(
+      'Find the passcode and unlock the phone',
+      detail: 'Check the device details in Settings, then search the Browser.',
+    );
+  }
+
+  /// Day 2 / Chapter 1 close — clean fade, no jump into unwritten content.
+  void _finishChapter1() {
+    if (_ch1Finished) return;
+    _ch1Finished = true;
+    checkpoint();
+    Future.delayed(const Duration(seconds: 2), () {
+      _showChapterTitle('CHAPTER 2', 'coming soon');
+      notifyListeners();
+    });
   }
 
   bool _isAutoContinue(List<Choice> choices) =>
@@ -703,10 +803,12 @@ class GameProvider extends ChangeNotifier {
         sender: 'me',
         text: choice.text,
         timestamp: formatClock(gameTime),
+        day: _dayKey(gameTime),
       ),
     ];
 
     _audio.playSend();
+    if (choice.charisma) awardCharisma();
     currentChoices = [];
     _goToNode(choice.nextId);
   }
@@ -838,6 +940,7 @@ class GameProvider extends ChangeNotifier {
     _savedCh2 = false;
     _savedCh3 = false;
     _savedCh3End = false;
+    _ch1Finished = false;
     _processing = false;
 
     conversations = initialConversations();
@@ -1026,6 +1129,7 @@ class GameProvider extends ChangeNotifier {
       _savedCh2 = hasChapter2Started;
       _savedCh3 = hasChapter3Started;
       _savedCh3End = currentNodeId == 'c3_end_offline';
+      _ch1Finished = completedNodes.contains('D2_END');
       _processing = false;
       isTyping = false;
 
@@ -1039,6 +1143,25 @@ class GameProvider extends ChangeNotifier {
 
       // Re-establish the objective HUD from the restored onboarding step.
       _restoreObjective();
+
+      // Resuming mid-passcode-mission: re-arm the intuition clock and objective
+      // so the player can still finish (the speed bonus restarts from load).
+      if (currentNodeId == 'D2_N12_MISSION' && !appsUnlocked) {
+        startIntuitionTask('find_passcode');
+        _setObjective(
+          'Find the passcode and unlock the phone',
+          detail:
+              'Check the device details in Settings, then search the Browser.',
+        );
+      }
+
+      // Resuming on a parked chat-gate node: re-arm the "open the chat"
+      // objective so the player can still release it.
+      final gate = _chatGates[currentNodeId];
+      if (gate != null && !completedNodes.contains(currentNodeId)) {
+        awaitingChatContactId = gate[0];
+        _setObjective(gate[1], detail: gate[2]);
+      }
 
       gamePhase = GamePhase.playing;
       showPauseMenu = false;
@@ -1104,6 +1227,7 @@ class GameProvider extends ChangeNotifier {
     _savedCh2 = false;
     _savedCh3 = false;
     _savedCh3End = false;
+    _ch1Finished = false;
     selectedContactId = 'sally';
     phoneView = PhoneView.home;
     showPauseMenu = false;

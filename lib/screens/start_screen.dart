@@ -27,7 +27,9 @@ class _StartScreenState extends State<StartScreen> {
   }
 
   void _refresh() {
-    setState(() => _savesFuture = SaveService.instance.listSaves());
+    setState(() {
+      _savesFuture = SaveService.instance.listSaves();
+    });
     _savesFuture.then((list) {
       if (mounted) setState(() => _hasSaves = list.isNotEmpty);
     });

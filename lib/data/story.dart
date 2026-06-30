@@ -1,5 +1,6 @@
 import '../models/story_node.dart';
 import '../models/choice.dart';
+import 'chapter1.dart';
 import 'chapter2.dart';
 import 'chapter3.dart';
 
@@ -489,8 +490,10 @@ final Map<String, StoryNode> sallyStory = {
   ),
 };
 
-/// The full story = prologue + ch1 + ch2 + ch3, merged.
+/// The full story = redesigned Chapter 1 + legacy (prologue + ch2 + ch3),
+/// merged. Chapter 1's ids (D1_*, D2_*) don't collide with the legacy ids.
 final Map<String, StoryNode> fullStory = {
+  ...chapter1,
   ...sallyStory,
   ...chapter2,
   ...chapter3,
