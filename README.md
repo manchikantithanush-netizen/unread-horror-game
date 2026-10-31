@@ -1,6 +1,6 @@
 # unread
 
-A new Flutter project.
+STILL IN DEVELOPMENT - MAY HAVE HEAVY BUGS OR MAY NOT RUN PROPERLY
 
 ## Getting Started
 
